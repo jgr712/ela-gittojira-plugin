@@ -178,3 +178,52 @@ test('works as a CLI', async () => {
   assert.equal(code, 0, out);
   assert.equal(imports[0].info.fields.summary, 'Local');
 });
+
+// File names and XML as written by Cypress 16.6.
+const failing = (name) => `<testcase name="${name}" classname="x"><failure message="m"><![CDATA[boom]]></failure></testcase>`;
+const cypressReport = (spec, ...cases) =>
+  `<testsuites><testsuite name="Root Suite" file="${spec}" tests="0"></testsuite><testsuite name="s">${cases.join('')}</testsuite></testsuites>`;
+const evidence = (xml) => Object.fromEntries(
+  [...xml.matchAll(/<testcase name="([^"]*)"[\s\S]*?<\/testcase>/g)].map(([tc, name]) => [
+    name, [...tc.matchAll(/<item name="([^"]*)">([^<]*)<\/item>/g)].map((m) => Buffer.from(m[2], 'base64').toString()),
+  ]));
+
+test('attaches Cypress screenshots to the failed test they belong to', async () => {
+  const long = 'x'.repeat(260);
+  await put('r/a.xml', cypressReport('cypress/e2e/a.cy.js',
+    '<testcase name="site flaky"></testcase>',
+    failing('site same title'),
+    failing('site Prüfung: &quot;a/b&quot; &lt;c&gt; &amp; d? @SDW-2'),
+    failing('site manual'),
+    failing(`site nested ${long}`),
+    failing('hooked &quot;before each&quot; hook: bad for &quot;never runs @SDW-3&quot;')));
+  await put('r/b.xml', cypressReport('cypress/e2e/sub/a.cy.js', failing('site same title')));
+  for (const name of [
+    'a.cy.js/site -- flaky (failed).png',
+    'a.cy.js/site -- same title (failed).png',
+    'a.cy.js/site -- same title (failed) (attempt 2).png',
+    'a.cy.js/site -- Prüfung ab c & d @SDW-2 (failed).png',
+    'a.cy.js/my-own.png',
+    `a.cy.js/site -- nested -- ${'x'.repeat(200)}.png`,
+    `a.cy.js/site -- nested -- ${'x'.repeat(200)} (1).png`,
+    'a.cy.js/hooked -- never runs @SDW-3 (failed).png',
+    'a.cy.js/hooked -- never runs @SDW-3 -- before each hook bad (failed) (attempt 2).png',
+    'sub/a.cy.js/site -- same title (failed).png',
+  ]) await put(`cypress/screenshots/${name}`, name);
+
+  const { code, out } = await runAction();
+  assert.equal(code, 0, out);
+  assert.match(out, /Attaching 8 screenshot/);
+  const [first, second] = imports[0].results.split('file="cypress/e2e/sub/a.cy.js"');
+  assert.deepEqual(Object.values(evidence(first)).map((e) => e.length), [0, 2, 1, 0, 2, 2]);
+  assert.deepEqual(evidence(second), { 'site same title': ['sub/a.cy.js/site -- same title (failed).png'] });
+  assert.match(first, /value="SDW-2"\/><property name="testrun_evidence"><item name="site -- Prüfung ab c &#38; d @SDW-2 \(failed\)\.png">/);
+  assert.match(first, /value="SDW-3"/);
+});
+
+test('screenshots can be turned off', async () => {
+  await put('r/a.xml', cypressReport('cypress/e2e/a.cy.js', failing('s t')));
+  await put('cypress/screenshots/a.cy.js/s -- t (failed).png', 'img');
+  assert.equal((await runAction({ screenshots: 'false' })).code, 0);
+  assert.doesNotMatch(imports[0].results, /evidence/);
+});

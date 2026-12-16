@@ -51,3 +51,11 @@ export async function findFiles(patterns) {
   }
   return [...found].sort();
 }
+
+/** Lists *.png files below a folder, relative to it. A missing folder is fine: nothing failed. */
+export async function findScreenshots(dir) {
+  const root = path.posix.normalize(dir.replaceAll(path.sep, '/'));
+  const files = [];
+  for await (const file of walk(root)) if (file.endsWith('.png')) files.push(path.posix.relative(root, file));
+  return { dir: root, files: files.sort() };
+}

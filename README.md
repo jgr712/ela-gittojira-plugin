@@ -44,6 +44,18 @@ Remove `cypress-xray-plugin` uploads from a project that uses this action, or ea
 
 The key must belong to an Xray **Test**, not a story. A plain `SDW-169` without `@` is ignored.
 
+## Screenshots of failed tests
+
+`cypress run` takes a screenshot whenever a test fails. The action finds it in `cypress/screenshots`
+and attaches it as evidence to that test's run inside the Test Execution. No configuration is needed.
+
+- With retries, the screenshot of every attempt is attached. Tests that pass in the end get none.
+- Screenshots taken with `cy.screenshot()` are not uploaded.
+- If `screenshotOnRunFailure` is `false` in the Cypress config, there is nothing to upload.
+- At most 50 MB of screenshots are uploaded per run. The log warns if some were left out.
+- Everyone who can see the Test Execution can see the screenshots.
+- Cucumber: `@badeball/cypress-cucumber-preprocessor` already puts screenshots into its JSON report.
+
 ## Inputs
 
 | Input | Required | Default |
@@ -52,6 +64,7 @@ The key must belong to an Xray **Test**, not a story. A plain `SDW-169` without 
 | `project-key` | yes | |
 | `results` | yes | Paths or globs, one per line |
 | `format` | | `junit`; also `cucumber`, `xray`, `behave`, `testng`, `nunit`, `xunit`, `robot` (the last four: one file per run) |
+| `screenshots` | | `cypress/screenshots`; `false` turns the upload off |
 | `summary` | | `<workflow> #<run> (<branch>)` |
 | `description` | | Repository, branch, commit, actor, run link |
 | `test-plan-key` | | |

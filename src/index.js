@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { appendFile, readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import { findFiles } from './files.js';
+import { findFiles, findScreenshots } from './files.js';
 import { buildReport } from './reports.js';
 import { authenticate, createTestExecution } from './xray.js';
 
@@ -11,6 +11,7 @@ const inActions = env.GITHUB_ACTIONS === 'true';
 const OPTIONS = [
   'project-key', 'results', 'format', 'summary', 'description', 'test-plan-key',
   'test-environments', 'issue-type', 'extra-fields', 'jira-url', 'xray-url',
+  'screenshots',
 ];
 
 // Inputs come from the action (INPUT_*) or, when run as a CLI, from --flags.
@@ -37,6 +38,7 @@ function readInputs() {
     projectKey: required('project-key', get('project-key')),
     results: required('results', get('results')),
     format: get('format', 'junit').toLowerCase(),
+    screenshots: get('screenshots', 'cypress/screenshots'),
     summary: get('summary'),
     description: get('description'),
     testPlanKey: get('test-plan-key'),
@@ -92,8 +94,14 @@ async function main() {
   const info = buildInfo(input);
   const names = await findFiles(input.results);
   const files = await Promise.all(names.map(async (name) => ({ name, data: await readFile(name) })));
-  const report = buildReport(input.format, files);
+  const screenshots = input.screenshots === 'false' ? undefined : await findScreenshots(input.screenshots);
+  const report = buildReport(input.format, files, screenshots);
   console.log(`Uploading ${names.length} ${input.format} report(s):\n${names.map((n) => `  ${n}`).join('\n')}`);
+  if (report.attached) console.log(`Attaching ${report.attached} screenshot(s) of failed tests.`);
+  if (report.skipped) {
+    const message = `${report.skipped} screenshot(s) were not uploaded because the total exceeds 50 MB.`;
+    console.log(inActions ? `::warning title=Xray upload::${message}` : `Warning: ${message}`);
+  }
 
   const token = await authenticate(input);
   if (inActions) console.log(`::add-mask::${token}`);

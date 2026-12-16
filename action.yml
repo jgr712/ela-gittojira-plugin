@@ -19,6 +19,9 @@ inputs:
   format:
     description: junit, cucumber, xray, testng, nunit, xunit, robot or behave.
     default: junit
+  screenshots:
+    description: Folder with Cypress screenshots. Those of failed tests are attached to the test run (JUnit only). Set to "false" to disable.
+    default: cypress/screenshots
   summary:
     description: Summary of the new Test Execution. Defaults to workflow name, run number and branch.
   description:
