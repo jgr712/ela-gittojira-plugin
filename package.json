@@ -1,0 +1,10 @@
+{
+  "name": "ela-gittojira-plugin",
+  "version": "1.0.0",
+  "description": "Uploads GitHub test results to Xray Cloud as a new Test Execution",
+  "private": true,
+  "type": "module",
+  "bin": { "xray-upload": "src/index.js" },
+  "scripts": { "test": "node --test" },
+  "engines": { "node": ">=20" }
+}

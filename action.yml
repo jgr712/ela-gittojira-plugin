@@ -1,0 +1,47 @@
+name: Xray Test Execution Upload
+description: Uploads test results to Xray Cloud (Jira) and creates a new Test Execution on every run.
+branding:
+  icon: check-circle
+  color: green
+inputs:
+  client-id:
+    description: Xray Cloud API key client ID.
+    required: true
+  client-secret:
+    description: Xray Cloud API key client secret.
+    required: true
+  project-key:
+    description: Jira project in which the Test Execution is created, e.g. SDW.
+    required: true
+  results:
+    description: Report path(s) or globs (*, **, ?), one per line. All matches go into one Test Execution.
+    required: true
+  format:
+    description: junit, cucumber, xray, testng, nunit, xunit, robot or behave.
+    default: junit
+  summary:
+    description: Summary of the new Test Execution. Defaults to workflow name, run number and branch.
+  description:
+    description: Description of the new Test Execution. Defaults to repository, commit, actor and run link.
+  test-plan-key:
+    description: Test Plan to link the Test Execution to, e.g. SDW-200.
+  test-environments:
+    description: Comma-separated Xray test environments, e.g. "chrome,staging".
+  issue-type:
+    description: Name of the Test Execution issue type in your Jira.
+    default: Test Execution
+  extra-fields:
+    description: JSON object of additional Jira fields for the Test Execution, e.g. {"labels":["ci"]}.
+  jira-url:
+    description: Jira base URL, used only to build a link to the new Test Execution.
+  xray-url:
+    description: Xray Cloud base URL.
+    default: https://xray.cloud.getxray.app
+outputs:
+  test-execution-key:
+    description: Key of the new Test Execution, e.g. SDW-321.
+  test-execution-url:
+    description: Link to the new Test Execution (empty unless jira-url is set).
+runs:
+  using: node24
+  main: src/index.js
